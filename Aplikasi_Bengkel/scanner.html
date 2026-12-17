@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pemindai Barcode • Bengkel BOS Cipayung — Smart Service</title>
+  <link rel="stylesheet" href="assets/css/style.css" />
+</head>
+<body class="mobile-portal">
+  <div class="mobile-shell">
+    <!-- MOBILE HEADER -->
+    <header class="mobile-header">
+      <div class="mobile-header-top">
+        <span class="mobile-bos-badge">BOS</span>
+        <span class="mobile-header-brand">Bengkel Hemat &amp; Baik</span>
+      </div>
+      <div class="mobile-header-sub">BOS CIPAYUNG &nbsp;|&nbsp; SMART SERVICE</div>
+    </header>
+
+    <!-- MOBILE BODY -->
+    <main class="mobile-body">
+      <div class="mobile-subtag">Pemindai barcode &nbsp;|&nbsp; Tanpa login</div>
+
+      <div>
+        <h1 class="mobile-hero-title">Riwayat servis,<br>cukup satu pindai.</h1>
+        <p style="font-size:13px;color:#555555;margin-top:6px;">
+          Pindai barcode pada stiker kendaraan atau kartu servis dari bengkel.
+        </p>
+      </div>
+
+      <!-- CAMERA SCANNER CARD (SD 9: ScannerUI) -->
+      <section class="mobile-card">
+        <div class="scanner-frame" id="scanner-frame-box">
+          <video id="camera-video" playsinline muted></video>
+          <div id="camera-placeholder">
+            <div class="scanner-icon-box">📷</div>
+            <div style="font-weight:800;font-size:15px;color:#102d46;margin-bottom:4px;" id="camera-status-title">
+              Kamera belum aktif
+            </div>
+            <p style="font-size:12.5px;color:#555555;margin-bottom:14px;" id="camera-status-desc">
+              Izinkan akses kamera di browser untuk mulai memindai barcode.
+            </p>
+          </div>
+
+          <button type="button" id="activate-camera-btn" class="btn btn-primary btn-block" style="padding:10px 14px;" onclick="activateBrowserCamera()">
+            Aktifkan kamera
+          </button>
+        </div>
+
+        <p style="font-size:11.5px;color:#555555;text-align:center;margin-bottom:14px;">
+          Kamera hanya digunakan untuk pemindaian.<br>Tidak ada foto yang disimpan.
+        </p>
+
+        <!-- SIMULASI PINDAI BARCODE / INPUT KODE STIKER (UNTUK PENGUJIAN SD 9 & SD 11) -->
+        <div style="border-top:1px solid #e2e8f0;padding-top:12px;">
+          <label for="manual-barcode-input" class="form-label" style="font-size:12px;">
+            Simulasi hasil pindai barcode / nomor polisi
+          </label>
+          <div style="display:flex;gap:6px;margin-bottom:8px;">
+            <input
+              type="text"
+              id="manual-barcode-input"
+              class="form-control"
+              placeholder="Contoh: BOS-0248 atau B 2431 TKR"
+              value="BOS-0248"
+            />
+            <button type="button" class="btn btn-secondary" onclick="submitBarcodeScan()">
+              Pindai
+            </button>
+          </div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <button type="button" class="btn btn-outline btn-sm" style="font-size:11px;" onclick="quickSimulateScan('BOS-0248')">
+              Valid: BOS-0248
+            </button>
+            <button type="button" class="btn btn-outline btn-sm" style="font-size:11px;" onclick="quickSimulateScan('BOS-0247')">
+              Valid: BOS-0247
+            </button>
+            <button type="button" class="btn btn-danger-outline btn-sm" style="font-size:11px;" onclick="quickSimulateScan('BOS-9999')">
+              Tidak valid: BOS-9999
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- CARA MEMINDAI CARD -->
+      <section class="mobile-card">
+        <div style="font-weight:800;font-size:14px;color:#102d46;margin-bottom:10px;">Cara memindai</div>
+        <div style="display:flex;flex-direction:column;gap:8px;font-size:13px;color:#222222;">
+          <div style="display:flex;align-items:center;gap:10px;">
+            <span class="step-num">1</span>
+            <span>Izinkan kamera</span>
+          </div>
+          <div style="display:flex;align-items:center;gap:10px;">
+            <span class="step-num">2</span>
+            <span>Arahkan ke barcode</span>
+          </div>
+          <div style="display:flex;align-items:center;gap:10px;">
+            <span class="step-num">3</span>
+            <span>Riwayat kendaraan tampil otomatis</span>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="mobile-footer">
+      <div><strong>Bengkel BOS Cipayung</strong></div>
+      <div style="margin-top:6px;">
+        <a href="index.html">← Kembali ke portal login admin</a>
+      </div>
+    </footer>
+  </div>
+
+  <script src="assets/js/data.js"></script>
+  <script src="assets/js/controllers.js"></script>
+  <script src="assets/js/ui-common.js"></script>
+  <script>
+    document.addEventListener("DOMContentLoaded", () => {
+      DBStore.logTrace("SD 9", "Customer → ScannerUI: bukaPemindai() → tampilkanKamera()");
+      const params = new URLSearchParams(window.location.search);
+      if (params.get("autostart") === "1") {
+        activateBrowserCamera();
+      }
+    });
+
+    async function activateBrowserCamera() {
+      const btn = document.getElementById("activate-camera-btn");
+      const titleEl = document.getElementById("camera-status-title");
+      const descEl = document.getElementById("camera-status-desc");
+      const videoEl = document.getElementById("camera-video");
+
+      DBStore.logTrace("SD 9", "Customer → ScannerUI: arahkanKamera() → mengaktifkan kamera browser");
+      btn.textContent = "Meminta akses kamera...";
+
+      if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+        try {
+          const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } });
+          videoEl.srcObject = stream;
+          videoEl.style.display = "block";
+          await videoEl.play();
+          document.getElementById("camera-placeholder").style.display = "none";
+          btn.textContent = "Kamera aktif • Arahkan ke stiker barcode";
+          btn.classList.remove("btn-primary");
+          btn.classList.add("btn-secondary");
+          refreshSequenceTraces();
+          return;
+        } catch (err) {
+          // Fallback jika kamera ditolak atau tidak tersedia pada desktop
+        }
+      }
+
+      titleEl.textContent = "Mode pemindai siap";
+      descEl.textContent = "Kamera perangkat tidak terdeteksi atau izin dibatasi. Gunakan tombol simulasi pindai barcode di bawah.";
+      btn.textContent = "Kamera siap (Mode simulasi)";
+      refreshSequenceTraces();
+    }
+
+    function quickSimulateScan(code) {
+      document.getElementById("manual-barcode-input").value = code;
+      submitBarcodeScan();
+    }
+
+    function submitBarcodeScan() {
+      const code = document.getElementById("manual-barcode-input").value;
+      DBStore.logTrace("SD 9", `Customer → ScannerUI: pindaiBarcode("${code}")`);
+      const res = BarcodeController.validasiBarcode(code);
+
+      if (res.valid) {
+        // SD 9 alt [Barcode valid] -> arahkanKeRiwayat(idKendaraan)
+        window.location.href = `riwayat-kendaraan.html?id=${encodeURIComponent(res.vehicle.id)}`;
+      } else {
+        // SD 9 alt [Barcode tidak valid] & SD 11 -> tampilkanPesanTidakValid()
+        window.location.href = `barcode-tidak-valid.html?kode=${encodeURIComponent(res.code)}`;
+      }
+    }
+  </script>
+</body>
+</html>

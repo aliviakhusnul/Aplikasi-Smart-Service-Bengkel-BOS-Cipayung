@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Riwayat Kendaraan • Bengkel BOS Cipayung — Smart Service</title>
+  <link rel="stylesheet" href="assets/css/style.css" />
+</head>
+<body class="mobile-portal">
+  <div class="mobile-shell">
+    <!-- MOBILE HEADER -->
+    <header class="mobile-header">
+      <div class="mobile-header-top">
+        <span class="mobile-bos-badge">BOS</span>
+        <span class="mobile-header-brand">Bengkel Hemat &amp; Baik</span>
+      </div>
+      <div class="mobile-header-sub">BOS CIPAYUNG &nbsp;|&nbsp; SMART SERVICE</div>
+    </header>
+
+    <!-- MOBILE BODY -->
+    <main class="mobile-body">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+        <span class="mobile-subtag">Riwayat kendaraan</span>
+        <a href="scanner.html" style="font-size:11.5px;font-weight:700;">Pindai ulang ↻</a>
+      </div>
+
+      <!-- VEHICLE IDENTITY CARD -->
+      <section class="mobile-card" style="border-top:4px solid #034d6c;">
+        <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px;">
+          <div>
+            <div style="font-size:24px;font-weight:900;color:#102d46;letter-spacing:0.4px;" id="veh-plate">
+              B 2431 TKR
+            </div>
+            <div style="font-size:13px;color:#555555;margin-top:2px;" id="veh-model-year">
+              Toyota Avanza · 2021
+            </div>
+          </div>
+          <span class="badge badge-info" id="veh-barcode-badge">BOS-0248</span>
+        </div>
+        <div style="margin-top:10px;padding-top:8px;border-top:1px solid #e6e9ef;font-size:13px;font-weight:800;color:#102d46;" id="veh-odometer">
+          10.000 km
+        </div>
+      </section>
+
+      <!-- STATUS PERAWATAN CARD -->
+      <section class="mobile-card">
+        <div style="font-size:12px;font-weight:700;color:#555555;margin-bottom:6px;">Status perawatan</div>
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+          <strong style="font-size:15px;color:#102d46;" id="current-service-name">Servis berkala</strong>
+          <span class="badge badge-warning" id="current-service-badge">Dikerjakan</span>
+        </div>
+        <div style="font-size:11.5px;color:#555555;margin-top:4px;" id="current-service-updated">
+          Diperbarui 16 Nov 2026, 09.40 WIB
+        </div>
+
+        <div class="progress-stepper" id="status-stepper">
+          <div class="progress-step done">Menunggu</div>
+          <div class="progress-step current">Dikerjakan</div>
+          <div class="progress-step">Selesai</div>
+        </div>
+      </section>
+
+      <!-- CATATAN SERVIS CARD (SD 10: RiwayatUI -> tampilkanDaftarRiwayat()) -->
+      <section class="mobile-card">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px;">
+          <strong style="font-size:14.5px;color:#102d46;">Catatan servis</strong>
+          <span class="badge badge-info" style="font-size:11px;">Terbaru dahulu</span>
+        </div>
+
+        <div id="service-history-timeline"></div>
+      </section>
+    </main>
+
+    <footer class="mobile-footer">
+      <div style="margin-bottom:6px;">
+        Hanya data kendaraan ini yang ditampilkan.<br>Riwayat tidak dapat diubah oleh pelanggan.
+      </div>
+      <div><strong>Bengkel BOS Cipayung</strong></div>
+    </footer>
+  </div>
+
+  <script src="assets/js/data.js"></script>
+  <script src="assets/js/controllers.js"></script>
+  <script src="assets/js/ui-common.js"></script>
+  <script>
+    document.addEventListener("DOMContentLoaded", () => {
+      const params = new URLSearchParams(window.location.search);
+      const idOrPlate = params.get("id") || params.get("plate") || "KND-0248";
+
+      DBStore.logTrace("SD 10", `Customer → RiwayatUI: pilihRiwayat("${idOrPlate}")`);
+      const res = RiwayatController.getRiwayat(idOrPlate);
+      const v = res.vehicle;
+
+      document.getElementById("veh-plate").textContent = v.noPolisi;
+      document.getElementById("veh-model-year").textContent = `${v.model} · ${v.tahun}`;
+      document.getElementById("veh-barcode-badge").textContent = v.barcode;
+      document.getElementById("veh-odometer").textContent = v.odometer;
+
+      document.getElementById("current-service-name").textContent = v.currentService;
+      document.getElementById("current-service-updated").textContent = `Diperbarui ${v.updatedAt}`;
+
+      const badgeEl = document.getElementById("current-service-badge");
+      const stepperEl = document.getElementById("status-stepper");
+
+      if (v.serviceStatus === "Selesai") {
+        badgeEl.className = "badge badge-success";
+        badgeEl.textContent = "✓ Selesai";
+        stepperEl.innerHTML = `
+          <div class="progress-step done">Menunggu</div>
+          <div class="progress-step done">Dikerjakan</div>
+          <div class="progress-step done">✓ Selesai</div>
+        `;
+      } else if (v.serviceStatus === "Menunggu") {
+        badgeEl.className = "badge badge-warning";
+        badgeEl.textContent = "Menunggu";
+        stepperEl.innerHTML = `
+          <div class="progress-step current">Menunggu</div>
+          <div class="progress-step">Dikerjakan</div>
+          <div class="progress-step">Selesai</div>
+        `;
+      } else {
+        badgeEl.className = "badge badge-warning";
+        badgeEl.textContent = "Dikerjakan";
+        stepperEl.innerHTML = `
+          <div class="progress-step done">Menunggu</div>
+          <div class="progress-step current">Dikerjakan</div>
+          <div class="progress-step">Selesai</div>
+        `;
+      }
+
+      const timelineEl = document.getElementById("service-history-timeline");
+      if (res.history.length === 0) {
+        timelineEl.innerHTML = `<p style="font-size:12.5px;color:#555555;">Belum ada catatan servis tervalidasi untuk kendaraan ini.</p>`;
+      } else {
+        timelineEl.innerHTML = res.history
+          .map((item, idx) => {
+            const isSelesai = item.status === "Selesai";
+            const statusHtml = isSelesai
+              ? `<span class="badge badge-success">✓ Selesai</span>`
+              : `<span class="badge badge-warning">Dikerjakan</span>`;
+            const detailsHtml = (item.rincian || [])
+              .map((line) => `<li style="margin-left:16px;font-size:12px;color:#444444;">${line}</li>`)
+              .join("");
+
+            return `
+              <div class="timeline-item ${idx === 0 ? "active-item" : ""}">
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:4px;">
+                  <span style="font-size:11px;font-weight:800;color:#174b75;letter-spacing:0.3px;">${item.tanggalBadge}</span>
+                  ${statusHtml}
+                </div>
+                <div style="font-weight:800;font-size:13.5px;color:#102d46;">${item.judulCatatan}</div>
+                <div style="font-size:11.5px;color:#555555;margin-bottom:4px;">${item.odometer}</div>
+                <ul style="margin-top:4px;">${detailsHtml}</ul>
+              </div>
+            `;
+          })
+          .join("");
+      }
+
+      refreshSequenceTraces();
+    });
+  </script>
+</body>
+</html>

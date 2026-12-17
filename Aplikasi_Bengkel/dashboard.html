@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dashboard • Bengkel BOS Cipayung — DMS Management System</title>
+  <link rel="stylesheet" href="assets/css/style.css" />
+</head>
+<body>
+  <div id="dms-topbar-mount"></div>
+
+  <div class="dms-workspace">
+    <div id="dms-sidebar-mount"></div>
+
+    <main class="dms-main">
+      <!-- PAGE HEADER -->
+      <div class="page-title-bar">
+        <div>
+          <h1>Dashboard</h1>
+          <p>Ringkasan aktivitas dan riwayat servis kendaraan hari ini.</p>
+        </div>
+        <div class="page-title-actions">
+          <button type="button" class="btn btn-secondary" onclick="quickSyncFromDashboard()">
+            Sinkronkan data
+          </button>
+          <a href="sinkronisasi.html" class="btn btn-primary">
+            Tinjau transaksi &nbsp;→
+          </a>
+        </div>
+      </div>
+
+      <div id="dash-toast" style="display:none;"></div>
+
+      <!-- 4 KPI CARDS -->
+      <section class="kpi-grid" aria-label="Ringkasan KPI">
+        <div class="kpi-card">
+          <span class="kpi-title">Kendaraan terdaftar</span>
+          <span class="kpi-value" id="kpi-total-vehicles">248</span>
+          <span class="kpi-sub">Seluruh kendaraan</span>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-title">Servis hari ini</span>
+          <span class="kpi-value" id="kpi-today-services">18</span>
+          <span class="kpi-sub" id="kpi-today-sub">12 selesai &nbsp;•&nbsp; 6 dikerjakan</span>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-title">Menunggu validasi</span>
+          <span class="kpi-value" id="kpi-pending-val">12</span>
+          <span class="kpi-sub">Perlu ditinjau admin</span>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-title">Barcode aktif</span>
+          <span class="kpi-value" id="kpi-active-barcode">236</span>
+          <span class="kpi-sub" id="kpi-barcode-sub">12 belum memiliki barcode</span>
+        </div>
+      </section>
+
+      <!-- ALERT BANNER -->
+      <div class="notice-banner" id="pending-banner">
+        <div>
+          <strong style="color:#102d46;" id="banner-pending-title">12 transaksi baru menunggu pemeriksaan</strong>
+          <span style="display:block;font-size:12px;color:#555555;">
+            Data belum terlihat oleh pelanggan sampai dinyatakan valid.
+          </span>
+        </div>
+        <a href="sinkronisasi.html" class="btn btn-primary btn-sm">Tinjau transaksi &nbsp;→</a>
+      </div>
+
+      <!-- SPLIT CONTENT: LEFT TABLE + RIGHT STATUS & STEPS -->
+      <div class="split-grid-65-35">
+        <!-- LEFT CARD: AKTIVITAS SERVIS TERKINI -->
+        <section class="dms-card">
+          <div class="dms-card-header">
+            <span>Aktivitas servis terkini</span>
+            <span class="readonly-strip">
+              <span class="status-dot-green"></span> Sistem utama terhubung
+            </span>
+          </div>
+          <div class="dms-table-wrap">
+            <table class="dms-table">
+              <thead>
+                <tr>
+                  <th>Kendaraan</th>
+                  <th>Layanan</th>
+                  <th>Odometer</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody id="recent-services-tbody"></tbody>
+            </table>
+          </div>
+          <div class="dms-card-footer">
+            <span id="recent-footer-count">Menampilkan 4 dari 18 servis hari ini</span>
+            <a href="rekap.html" style="font-weight:700;">Lihat rekap &nbsp;→</a>
+          </div>
+        </section>
+
+        <!-- RIGHT COLUMN: KONEKSI DATA & LANGKAH SELANJUTNYA -->
+        <div style="display:flex;flex-direction:column;gap:14px;">
+          <section class="dms-card">
+            <div class="dms-card-header">
+              <span>Koneksi data</span>
+              <span style="font-size:11.5px;color:#235a35;font-weight:800;">● Terhubung</span>
+            </div>
+            <div class="dms-card-body" style="display:flex;flex-direction:column;gap:8px;">
+              <div style="font-size:12px;color:#555555;">Sinkronisasi terakhir</div>
+              <div style="font-size:15px;font-weight:800;color:#102d46;" id="dash-last-sync">16 Nov 2026, 09.42 WIB</div>
+              <div style="font-size:12.5px;color:#222222;" id="dash-read-count">18 transaksi terbaca dari sistem utama</div>
+              <div class="readonly-strip" style="margin-top:4px;width:100%;">
+                Transaksi hanya dibaca. Tidak mengubah data sumber.
+              </div>
+            </div>
+          </section>
+
+          <section class="dms-card">
+            <div class="dms-card-header">
+              <span>Langkah selanjutnya</span>
+            </div>
+            <div class="dms-card-body">
+              <ul class="step-list">
+                <li>
+                  <a href="sinkronisasi.html">
+                    <span class="step-num">01</span>
+                    <span>Validasi transaksi baru</span>
+                  </a>
+                </li>
+                <li>
+                  <a href="barcode.html">
+                    <span class="step-num">02</span>
+                    <span>Buat barcode kendaraan</span>
+                  </a>
+                </li>
+                <li>
+                  <a href="barcode.html">
+                    <span class="step-num">03</span>
+                    <span>Cetak dan tempel stiker</span>
+                  </a>
+                </li>
+              </ul>
+            </div>
+          </section>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <div id="dms-footer-mount"></div>
+
+  <script src="assets/js/data.js"></script>
+  <script src="assets/js/controllers.js"></script>
+  <script src="assets/js/ui-common.js"></script>
+  <script>
+    document.addEventListener("DOMContentLoaded", () => {
+      const sesi = renderAdminShell("dashboard", "Dashboard");
+      if (!sesi) return;
+      renderDashboardData();
+    });
+
+    function renderDashboardData() {
+      const state = DBStore.load();
+      const pendingCount = state.transactions.filter((t) => t.statusValidasi === "Menunggu").length;
+      const totalToday = state.transactions.length;
+      const selesaiCount = state.transactions.filter((t) => t.statusPengerjaan === "Selesai").length;
+      const dikerjakanCount = totalToday - selesaiCount;
+      const unbarcoded = Math.max(0, state.totalVehiclesBase - state.activeBarcodesBase);
+
+      document.getElementById("kpi-total-vehicles").textContent = state.totalVehiclesBase;
+      document.getElementById("kpi-today-services").textContent = totalToday;
+      document.getElementById("kpi-today-sub").textContent = `${selesaiCount} selesai • ${dikerjakanCount} dikerjakan`;
+      document.getElementById("kpi-pending-val").textContent = pendingCount;
+      document.getElementById("kpi-active-barcode").textContent = state.activeBarcodesBase;
+      document.getElementById("kpi-barcode-sub").textContent = `${unbarcoded} belum memiliki barcode`;
+
+      document.getElementById("banner-pending-title").textContent = `${pendingCount} transaksi baru menunggu pemeriksaan`;
+      document.getElementById("dash-last-sync").textContent = state.lastSync;
+      document.getElementById("dash-read-count").textContent = `${totalToday} transaksi terbaca dari sistem utama`;
+      document.getElementById("recent-footer-count").textContent = `Menampilkan 4 dari ${totalToday} servis hari ini`;
+
+      const tbody = document.getElementById("recent-services-tbody");
+      const previewRows = [
+        { plate: "B 2431 TKR", desc: "Toyota Avanza • 2021", layanan: "Servis berkala", odo: "10.000 km", status: "Dikerjakan" },
+        { plate: "B 1890 SJP", desc: "Honda Brio • 2022", layanan: "Ganti oli mesin", odo: "36.200 km", status: "Selesai" },
+        { plate: "B 3152 UYK", desc: "Suzuki Ertiga • 2020", layanan: "Pemeriksaan rem", odo: "51.400 km", status: "Dikerjakan" },
+        { plate: "B 2678 FDK", desc: "Daihatsu Xenia • 2021", layanan: "Servis berkala", odo: "40.000 km", status: "Selesai" }
+      ];
+
+      tbody.innerHTML = previewRows
+        .map((r) => {
+          const badgeClass = r.status === "Selesai" ? "badge-success" : "badge-warning";
+          return `
+            <tr>
+              <td>
+                <span class="plate-code">${r.plate}</span>
+                <span class="sub-meta">${r.desc}</span>
+              </td>
+              <td>${r.layanan}</td>
+              <td>${r.odo}</td>
+              <td><span class="badge ${badgeClass}">${r.status}</span></td>
+            </tr>
+          `;
+        })
+        .join("");
+    }
+
+    function quickSyncFromDashboard() {
+      const res = SyncController.mulaiSinkronisasi(false);
+      renderDashboardData();
+      refreshSequenceTraces();
+      const toast = document.getElementById("dash-toast");
+      toast.style.display = "block";
+      toast.innerHTML = `
+        <div class="notice-banner notice-banner-info">
+          <span><strong>Sinkronisasi selesai (SD 3 &amp; SD 4):</strong> ${
+            res.pulledCount > 0
+              ? `${res.pulledCount} transaksi baru ditarik dan dikelompokkan per kendaraan.`
+              : `Seluruh transaksi dari sistem utama sudah mutakhir (${res.lastSync}).`
+          }</span>
+          <a href="sinkronisasi.html" class="btn btn-secondary btn-sm">Buka halaman validasi →</a>
+        </div>
+      `;
+    }
+  </script>
+</body>
+</html>

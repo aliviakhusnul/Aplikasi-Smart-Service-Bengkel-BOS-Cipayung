@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Rekap Riwayat Servis • Bengkel BOS Cipayung</title>
+  <link rel="stylesheet" href="assets/css/style.css" />
+</head>
+<body>
+  <div id="dms-topbar-mount"></div>
+
+  <div class="dms-workspace">
+    <div id="dms-sidebar-mount"></div>
+
+    <main class="dms-main">
+      <!-- PAGE HEADER -->
+      <div class="page-title-bar">
+        <div>
+          <h1>Rekap riwayat servis</h1>
+          <p>Pantau seluruh riwayat servis berdasarkan periode dan kendaraan.</p>
+        </div>
+      </div>
+
+      <!-- FILTER CARD (SD 8: RekapUI -> inputFilter(periode, kendaraan)) -->
+      <section class="dms-card">
+        <div class="dms-card-header">
+          <span>Filter riwayat servis</span>
+          <span class="readonly-strip">
+            <span class="status-dot-green"></span> Sistem utama terhubung
+          </span>
+        </div>
+        <div class="dms-card-body">
+          <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(200px, 1fr));gap:12px;align-items:end;">
+            <div>
+              <label for="filter-periode" class="form-label">Periode servis</label>
+              <select id="filter-periode" class="form-control">
+                <option value="2026-11" selected>01 Nov – 16 Nov 2026</option>
+                <option value="2026-08">01 Agu – 31 Agu 2026</option>
+                <option value="2026-05">01 Mei – 31 Mei 2026</option>
+                <option value="ALL">Semua periode (2026)</option>
+                <option value="2026-01">01 Jan – 31 Jan 2026 (Uji data kosong)</option>
+              </select>
+            </div>
+            <div>
+              <label for="filter-kendaraan" class="form-label">Kendaraan</label>
+              <select id="filter-kendaraan" class="form-control">
+                <option value="ALL" selected>Semua kendaraan</option>
+              </select>
+            </div>
+            <div>
+              <label for="filter-status" class="form-label">Status perawatan</label>
+              <select id="filter-status" class="form-control">
+                <option value="ALL" selected>Semua status</option>
+                <option value="Selesai">Selesai</option>
+                <option value="Dikerjakan">Dikerjakan</option>
+                <option value="Menunggu">Menunggu</option>
+              </select>
+            </div>
+            <div>
+              <button type="button" class="btn btn-primary btn-block" onclick="applyRekapFilter()">
+                Terapkan
+              </button>
+            </div>
+          </div>
+          <div style="margin-top:8px;font-size:11.5px;color:#555555;">
+            Transaksi hanya dibaca. Tidak mengubah data sumber.
+          </div>
+        </div>
+      </section>
+
+      <!-- 4 KPI SUMMARY CARDS -->
+      <section class="kpi-grid">
+        <div class="kpi-card">
+          <span class="kpi-title">Total servis</span>
+          <span class="kpi-value" id="rekap-kpi-total">126</span>
+          <span class="kpi-sub">Pada periode terpilih</span>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-title">Selesai</span>
+          <span class="kpi-value" id="rekap-kpi-selesai">98</span>
+          <span class="kpi-sub" id="rekap-kpi-selesai-pct">78% dari total servis</span>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-title">Dalam perawatan</span>
+          <span class="kpi-value" id="rekap-kpi-proses">28</span>
+          <span class="kpi-sub">Menunggu atau dikerjakan</span>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-title">Kendaraan dilayani</span>
+          <span class="kpi-value" id="rekap-kpi-unik">112</span>
+          <span class="kpi-sub">Kendaraan unik &nbsp;•&nbsp; Terverifikasi admin</span>
+        </div>
+      </section>
+
+      <!-- TABLE CARD: RIWAYAT SERVIS KENDARAAN -->
+      <section class="dms-card">
+        <div class="dms-card-header">
+          <span>Riwayat servis kendaraan</span>
+          <span style="font-size:11.5px;color:#102d46;" id="rekap-header-badge">Terverifikasi admin</span>
+        </div>
+        <div class="dms-table-wrap">
+          <table class="dms-table">
+            <thead>
+              <tr>
+                <th>Tanggal</th>
+                <th>Kendaraan</th>
+                <th>Layanan</th>
+                <th>Odometer</th>
+                <th>Status</th>
+                <th style="width:90px;">Detail</th>
+              </tr>
+            </thead>
+            <tbody id="rekap-table-tbody"></tbody>
+          </table>
+        </div>
+        <div class="dms-card-footer">
+          <span id="rekap-pagination-info">1–5 dari 126 servis &nbsp;•&nbsp; Terbaru &nbsp;|&nbsp; Page 1 Row 10</span>
+          <div style="display:flex;gap:6px;align-items:center;">
+            <button type="button" class="btn btn-outline btn-sm">&lt;&lt; First</button>
+            <button type="button" class="btn btn-outline btn-sm">&lt; Prev</button>
+            <button type="button" class="btn btn-outline btn-sm">Next &gt;</button>
+            <button type="button" class="btn btn-outline btn-sm">Last &gt;&gt;</button>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div id="dms-footer-mount"></div>
+
+  <script src="assets/js/data.js"></script>
+  <script src="assets/js/controllers.js"></script>
+  <script src="assets/js/ui-common.js"></script>
+  <script>
+    document.addEventListener("DOMContentLoaded", () => {
+      const sesi = renderAdminShell("rekap", "Rekap riwayat servis");
+      if (!sesi) return;
+      populateVehicleDropdown();
+      DBStore.logTrace("SD 8", "Admin Bengkel → RekapUI: pilihRekap()");
+      applyRekapFilter();
+    });
+
+    function populateVehicleDropdown() {
+      const state = DBStore.load();
+      const sel = document.getElementById("filter-kendaraan");
+      state.vehicles.forEach((v) => {
+        const opt = document.createElement("option");
+        opt.value = v.noPolisi;
+        opt.textContent = `${v.noPolisi} — ${v.model}`;
+        sel.appendChild(opt);
+      });
+    }
+
+    function applyRekapFilter() {
+      const periode = document.getElementById("filter-periode").value;
+      const kendaraan = document.getElementById("filter-kendaraan").value;
+      const status = document.getElementById("filter-status").value;
+
+      DBStore.logTrace("SD 8", `Admin Bengkel → RekapUI: inputFilter("${periode}", "${kendaraan}")`);
+      const res = LaporanController.getRekap({ periode, kendaraan, status });
+      const tbody = document.getElementById("rekap-table-tbody");
+
+      const isDefaultBaseline = periode === "2026-11" && kendaraan === "ALL" && status === "ALL";
+      if (isDefaultBaseline) {
+        document.getElementById("rekap-kpi-total").textContent = res.baseline.totalServis;
+        document.getElementById("rekap-kpi-selesai").textContent = res.baseline.selesai;
+        const pct = Math.round((res.baseline.selesai / Math.max(1, res.baseline.totalServis)) * 100);
+        document.getElementById("rekap-kpi-selesai-pct").textContent = `${pct}% dari total servis`;
+        document.getElementById("rekap-kpi-proses").textContent = res.baseline.dalamPerawatan;
+        document.getElementById("rekap-kpi-unik").textContent = res.baseline.kendaraanDilayani;
+      } else {
+        const total = res.rows.length;
+        const selesai = res.rows.filter((r) => r.status === "Selesai").length;
+        const proses = total - selesai;
+        const unik = new Set(res.rows.map((r) => r.noPolisi)).size;
+        const pct = total > 0 ? Math.round((selesai / total) * 100) : 0;
+
+        document.getElementById("rekap-kpi-total").textContent = total;
+        document.getElementById("rekap-kpi-selesai").textContent = selesai;
+        document.getElementById("rekap-kpi-selesai-pct").textContent = `${pct}% dari total servis`;
+        document.getElementById("rekap-kpi-proses").textContent = proses;
+        document.getElementById("rekap-kpi-unik").textContent = unik;
+      }
+
+      if (res.rows.length === 0) {
+        // SD 8 alt [Data tidak ditemukan] -> tampilkanDataTidakAda()
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="6" style="text-align:center;padding:28px 16px;">
+              <strong style="color:#102d46;display:block;font-size:14px;margin-bottom:4px;">Data tidak ditemukan</strong>
+              <span style="color:#555555;font-size:12.5px;">Tidak ada riwayat servis terverifikasi untuk kombinasi periode dan kendaraan yang dipilih.</span>
+            </td>
+          </tr>
+        `;
+        document.getElementById("rekap-pagination-info").textContent = `0 dari 0 servis | Page 1 Row 10`;
+      } else {
+        tbody.innerHTML = res.rows
+          .map((r) => {
+            const badgeClass = r.status === "Selesai" ? "badge-success" : "badge-warning";
+            return `
+              <tr>
+                <td>${r.tanggal}</td>
+                <td><span class="plate-code">${r.noPolisi}</span></td>
+                <td>${r.layanan}</td>
+                <td>${r.odometer}</td>
+                <td><span class="badge ${badgeClass}">${r.status}</span></td>
+                <td>
+                  <a href="riwayat-kendaraan.html?plate=${encodeURIComponent(r.noPolisi)}" class="btn btn-outline btn-sm">
+                    Lihat &nbsp;→
+                  </a>
+                </td>
+              </tr>
+            `;
+          })
+          .join("");
+
+        const displayTotal = isDefaultBaseline ? res.baseline.totalServis : res.rows.length;
+        document.getElementById("rekap-pagination-info").textContent =
+          `1–${res.rows.length} dari ${displayTotal} servis • Terbaru | Page 1 Row 10`;
+      }
+
+      refreshSequenceTraces();
+    }
+  </script>
+</body>
+</html>

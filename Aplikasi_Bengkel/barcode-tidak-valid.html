@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Barcode Tidak Dikenali • Bengkel BOS Cipayung</title>
+  <link rel="stylesheet" href="assets/css/style.css" />
+</head>
+<body class="mobile-portal">
+  <div class="mobile-shell">
+    <!-- MOBILE HEADER -->
+    <header class="mobile-header">
+      <div class="mobile-header-top">
+        <span class="mobile-bos-badge">BOS</span>
+        <span class="mobile-header-brand">Bengkel Hemat &amp; Baik</span>
+      </div>
+      <div class="mobile-header-sub">BOS CIPAYUNG &nbsp;|&nbsp; SMART SERVICE</div>
+    </header>
+
+    <!-- MOBILE BODY -->
+    <main class="mobile-body">
+      <div class="mobile-subtag">Hasil pemindaian</div>
+
+      <!-- ERROR CARD (SD 11: tampilkanPesanTidakValid()) -->
+      <section class="mobile-card" style="text-align:center;padding:24px 18px;">
+        <div class="warning-circle-icon">!</div>
+        <h1 style="font-size:22px;font-weight:800;color:#102d46;line-height:1.25;margin-bottom:8px;">
+          Barcode tidak<br>dikenali
+        </h1>
+        <p style="font-size:13px;color:#555555;margin-bottom:10px;">
+          Kode ini belum terdaftar di sistem Bengkel BOS Cipayung atau tidak terbaca dengan jelas.
+        </p>
+        <div id="scanned-code-pill" style="display:none;margin-bottom:16px;"></div>
+
+        <div style="display:flex;flex-direction:column;gap:8px;">
+          <button type="button" class="btn btn-primary btn-block" style="padding:10px 14px;" onclick="handleRescan()">
+            Pindai ulang
+          </button>
+          <button type="button" class="btn btn-secondary btn-block" style="padding:10px 14px;" onclick="handleBackToHome()">
+            Kembali ke halaman awal
+          </button>
+        </div>
+      </section>
+
+      <!-- HELP CARD -->
+      <section class="mobile-card" style="background:#fffdf7;border-color:#e4bb70;">
+        <div style="font-weight:800;font-size:13.5px;color:#102d46;margin-bottom:4px;">
+          Masih belum berhasil?
+        </div>
+        <p style="font-size:12.5px;color:#555555;">
+          Pastikan stiker barcode tidak rusak dan cahaya cukup. Minta bantuan admin bengkel jika barcode tetap tidak dikenali.
+        </p>
+      </section>
+    </main>
+
+    <footer class="mobile-footer">
+      <div>Tanpa akun &nbsp;•&nbsp; Akses hanya baca</div>
+    </footer>
+  </div>
+
+  <script src="assets/js/data.js"></script>
+  <script src="assets/js/controllers.js"></script>
+  <script src="assets/js/ui-common.js"></script>
+  <script>
+    document.addEventListener("DOMContentLoaded", () => {
+      DBStore.logTrace("SD 11", "ScannerUI: tampilkanPesanTidakValid()");
+      const params = new URLSearchParams(window.location.search);
+      const kode = params.get("kode");
+      if (kode) {
+        const pill = document.getElementById("scanned-code-pill");
+        pill.style.display = "block";
+        pill.innerHTML = `<span class="badge badge-warning">Kode dipindai: ${kode}</span>`;
+      }
+    });
+
+    // SD 11 Step 4: pindaiUlang() -> bukaKembaliPemindai()
+    function handleRescan() {
+      DBStore.logTrace("SD 11", "Customer → ScannerUI: pindaiUlang() → bukaKembaliPemindai()");
+      window.location.href = "scanner.html?autostart=1";
+    }
+
+    // SD 11 Step 5: kembali() -> tampilkanHalamanAwal()
+    function handleBackToHome() {
+      DBStore.logTrace("SD 11", "Customer → ScannerUI: kembali() → tampilkanHalamanAwal()");
+      window.location.href = "scanner.html";
+    }
+  </script>
+</body>
+</html>

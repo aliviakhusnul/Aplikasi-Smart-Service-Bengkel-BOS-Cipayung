@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Barcode Kendaraan • Bengkel BOS Cipayung</title>
+  <link rel="stylesheet" href="assets/css/style.css" />
+</head>
+<body>
+  <div id="dms-topbar-mount"></div>
+
+  <div class="dms-workspace">
+    <div id="dms-sidebar-mount"></div>
+
+    <main class="dms-main">
+      <!-- PAGE HEADER -->
+      <div class="page-title-bar">
+        <div>
+          <h1>Barcode kendaraan</h1>
+          <p>Satu kendaraan, satu barcode aktif untuk akses riwayat servis.</p>
+        </div>
+      </div>
+
+      <!-- INFO BANNER -->
+      <div class="notice-banner notice-banner-info">
+        <div>
+          <strong style="color:#102d46;">Satu identitas untuk seluruh perjalanan servis.</strong>
+          <span style="display:block;font-size:12px;color:#555555;">
+            Barcode aktif digunakan kembali. Sistem tidak membuat duplikat untuk kendaraan yang sama.
+          </span>
+        </div>
+      </div>
+
+      <div id="barcode-feedback-area" style="display:none;"></div>
+
+      <!-- 2-COLUMN WORKSPACE: LEFT VEHICLE TABLE + RIGHT STICKER PREVIEW -->
+      <div class="split-grid-60-40">
+        <!-- LEFT CARD: KENDARAAN BENGKEL -->
+        <section class="dms-card">
+          <div class="dms-card-header">
+            <span>Kendaraan bengkel</span>
+            <span class="readonly-strip">
+              <span class="status-dot-green"></span> Sistem utama terhubung
+            </span>
+          </div>
+          <div class="dms-card-body" style="padding-bottom:10px;">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px;">
+              <div class="filter-tabs" id="barcode-filter-tabs">
+                <button type="button" class="filter-tab active" onclick="setBarcodeFilter('ALL')">Semua (248)</button>
+                <button type="button" class="filter-tab" onclick="setBarcodeFilter('UNCREATED')">Belum ada barcode (12)</button>
+              </div>
+              <span style="font-size:11.5px;color:#555555;">Transaksi hanya dibaca. Tidak mengubah data sumber.</span>
+            </div>
+
+            <div class="form-group" style="margin-bottom:6px;">
+              <input
+                type="text"
+                id="vehicle-search-input"
+                class="form-control"
+                placeholder="Cari nomor polisi atau ID kendaraan..."
+                oninput="renderVehicleTable()"
+              />
+            </div>
+          </div>
+
+          <div class="dms-table-wrap">
+            <table class="dms-table">
+              <thead>
+                <tr>
+                  <th>Kendaraan</th>
+                  <th>Barcode</th>
+                  <th style="width:105px;">Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="vehicle-table-tbody"></tbody>
+            </table>
+          </div>
+
+          <div class="dms-card-footer">
+            <span id="vehicle-pagination-info">1–4 dari 248 &nbsp;|&nbsp; Page 1 Row 10</span>
+            <div style="display:flex;gap:6px;align-items:center;">
+              <button type="button" class="btn btn-outline btn-sm" onclick="changeVehPage('first')">&lt;&lt; First</button>
+              <button type="button" class="btn btn-outline btn-sm" onclick="changeVehPage('prev')">&lt; Prev</button>
+              <button type="button" class="btn btn-outline btn-sm" onclick="changeVehPage('next')">Next &gt;</button>
+              <button type="button" class="btn btn-outline btn-sm" onclick="changeVehPage('last')">Last &gt;&gt;</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- RIGHT CARD: PRATINJAU STIKER (SD 7) -->
+        <section class="dms-card">
+          <div class="dms-card-header">
+            <span>Pratinjau stiker</span>
+            <span id="preview-code-badge" class="badge badge-info">BOS-0248</span>
+          </div>
+          <div class="dms-card-body">
+            <div class="sticker-preview-stage">
+              <div id="sticker-label-box" class="sticker-label-box">
+                <div class="sticker-header-text">
+                  <div class="s-title">BOS / SMART SERVICE</div>
+                  <div class="s-sub">Bengkel BOS Cipayung</div>
+                </div>
+                <div class="sticker-qr-wrap" id="sticker-qr-container"></div>
+                <div class="sticker-plate" id="sticker-plate-text">B 2431 TKR</div>
+                <div class="sticker-caption">Pindai untuk melihat riwayat servis</div>
+              </div>
+            </div>
+
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px;">
+              <div>
+                <label for="label-format-select" class="form-label">Format label</label>
+                <select id="label-format-select" class="form-control" onchange="updateStickerLayoutPreview()">
+                  <option value="60 × 60 mm" selected>60 × 60 mm</option>
+                  <option value="50 × 30 mm">50 × 30 mm</option>
+                  <option value="80 × 50 mm">80 × 50 mm</option>
+                </select>
+              </div>
+              <div>
+                <label class="form-label">Jumlah cetak</label>
+                <div class="qty-stepper">
+                  <button type="button" onclick="adjustPrintQty(-1)">−</button>
+                  <span id="print-qty-value">1</span>
+                  <button type="button" onclick="adjustPrintQty(1)">+</button>
+                </div>
+              </div>
+            </div>
+
+            <button type="button" class="btn btn-primary btn-block" style="padding:10px 14px;" onclick="handlePrintSticker()">
+              Cetak stiker
+            </button>
+
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px;gap:8px;">
+              <p style="font-size:11px;color:#555555;">
+                QR contoh memakai example.com. Ukuran label usulan; uji hasil cetak sebelum dipasang.
+              </p>
+              <a id="test-scan-link" href="riwayat-kendaraan.html?id=KND-0248" class="btn btn-secondary btn-sm" style="white-space:nowrap;">
+                Simulasi pindai ↗
+              </a>
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <!-- HIDDEN PRINT SHEET FOR WINDOW.PRINT() -->
+  <div id="printable-sticker-area" style="display:none;"></div>
+
+  <div id="dms-footer-mount"></div>
+
+  <script src="assets/js/data.js"></script>
+  <script src="assets/js/controllers.js"></script>
+  <script src="assets/js/qr.js"></script>
+  <script src="assets/js/ui-common.js"></script>
+  <script>
+    let barcodeFilter = "ALL";
+    let selectedVehicleId = "KND-0248";
+    let printQty = 1;
+    let vehPage = 1;
+    const vehPageSize = 4;
+
+    document.addEventListener("DOMContentLoaded", () => {
+      const sesi = renderAdminShell("barcode", "Barcode kendaraan");
+      if (!sesi) return;
+      renderBarcodePage();
+    });
+
+    function renderBarcodePage() {
+      const state = DBStore.load();
+      const uncreatedCount = Math.max(0, state.totalVehiclesBase - state.activeBarcodesBase);
+
+      document.getElementById("barcode-filter-tabs").innerHTML = `
+        <button type="button" class="filter-tab ${barcodeFilter === "ALL" ? "active" : ""}" onclick="setBarcodeFilter('ALL')">
+          Semua (${state.totalVehiclesBase})
+        </button>
+        <button type="button" class="filter-tab ${barcodeFilter === "UNCREATED" ? "active" : ""}" onclick="setBarcodeFilter('UNCREATED')">
+          Belum ada barcode (${uncreatedCount})
+        </button>
+      `;
+
+      renderVehicleTable();
+      renderStickerPreview();
+    }
+
+    function setBarcodeFilter(mode) {
+      barcodeFilter = mode;
+      vehPage = 1;
+      renderBarcodePage();
+    }
+
+    function getFilteredVehicles() {
+      const state = DBStore.load();
+      const q = (document.getElementById("vehicle-search-input").value || "").trim().toLowerCase();
+      return state.vehicles.filter((v) => {
+        const matchTab = barcodeFilter === "ALL" || v.barcodeStatus !== "Aktif";
+        const matchQuery =
+          !q ||
+          v.noPolisi.toLowerCase().includes(q) ||
+          v.model.toLowerCase().includes(q) ||
+          (v.barcode && v.barcode.toLowerCase().includes(q));
+        return matchTab && matchQuery;
+      });
+    }
+
+    function renderVehicleTable() {
+      const state = DBStore.load();
+      const list = getFilteredVehicles();
+      const total = barcodeFilter === "ALL" && !document.getElementById("vehicle-search-input").value ? state.totalVehiclesBase : list.length;
+      const totalPages = Math.max(1, Math.ceil(list.length / vehPageSize));
+      if (vehPage > totalPages) vehPage = totalPages;
+
+      const startIdx = (vehPage - 1) * vehPageSize;
+      const slice = list.slice(startIdx, startIdx + vehPageSize);
+      const tbody = document.getElementById("vehicle-table-tbody");
+
+      if (slice.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="3" style="text-align:center;color:#555555;padding:16px;">Tidak ada kendaraan sesuai filter.</td></tr>`;
+        document.getElementById("vehicle-pagination-info").textContent = `0 dari 0 | Page 1 Row 10`;
+        return;
+      }
+
+      tbody.innerHTML = slice
+        .map((v) => {
+          const isSelected = v.id === selectedVehicleId;
+          const isActive = v.barcodeStatus === "Aktif";
+          const statusBadge = isActive
+            ? `<span class="badge badge-success">Aktif</span>`
+            : `<span class="badge badge-warning">Belum dibuat</span>`;
+          const actionBtn = isActive
+            ? `<button type="button" class="btn btn-outline btn-sm" onclick="selectVehicleBarcode('${v.id}')">Lihat &nbsp;→</button>`
+            : `<button type="button" class="btn btn-primary btn-sm" onclick="createVehicleBarcode('${v.id}')">Buat +</button>`;
+
+          return `
+            <tr class="${isSelected ? "selected-row" : ""}">
+              <td>
+                <span class="plate-code">${v.noPolisi}</span>
+                <span class="sub-meta">${v.model} &nbsp;·&nbsp; ${v.barcode}</span>
+              </td>
+              <td>${statusBadge}</td>
+              <td>${actionBtn}</td>
+            </tr>
+          `;
+        })
+        .join("");
+
+      const fromNum = startIdx + 1;
+      const toNum = startIdx + slice.length;
+      document.getElementById("vehicle-pagination-info").textContent = `${fromNum}–${toNum} dari ${total} | Page ${vehPage} Row 10`;
+    }
+
+    function changeVehPage(dir) {
+      const list = getFilteredVehicles();
+      const totalPages = Math.max(1, Math.ceil(list.length / vehPageSize));
+      if (dir === "first") vehPage = 1;
+      else if (dir === "prev") vehPage = Math.max(1, vehPage - 1);
+      else if (dir === "next") vehPage = Math.min(totalPages, vehPage + 1);
+      else if (dir === "last") vehPage = totalPages;
+      renderVehicleTable();
+    }
+
+    function selectVehicleBarcode(vehId) {
+      selectedVehicleId = vehId;
+      DBStore.logTrace("SD 6 / SD 7", `Admin Bengkel → BarcodeUI: pilihKendaraan("${vehId}") → tampilkanPratinjau()`);
+      renderVehicleTable();
+      renderStickerPreview();
+      refreshSequenceTraces();
+    }
+
+    function createVehicleBarcode(vehId) {
+      selectedVehicleId = vehId;
+      DBStore.logTrace("SD 6", `Admin Bengkel → BarcodeUI: pilihKendaraan("${vehId}") → klikBuatBarcode()`);
+      const res = BarcodeController.cekDanBuatBarcode(vehId);
+      const fb = document.getElementById("barcode-feedback-area");
+      fb.style.display = "block";
+      fb.innerHTML = `
+        <div class="notice-banner notice-banner-info">
+          <span><strong>Barcode unik diterbitkan (SD 6):</strong> ${res.message}</span>
+        </div>
+      `;
+      renderBarcodePage();
+      refreshSequenceTraces();
+    }
+
+    function renderStickerPreview() {
+      const state = DBStore.load();
+      const veh = state.vehicles.find((v) => v.id === selectedVehicleId) || state.vehicles[0];
+      if (!veh) return;
+
+      selectedVehicleId = veh.id;
+      document.getElementById("preview-code-badge").textContent = veh.barcode;
+      document.getElementById("sticker-plate-text").textContent = veh.noPolisi;
+      document.getElementById("test-scan-link").href = `riwayat-kendaraan.html?id=${encodeURIComponent(veh.id)}`;
+
+      const qrPayload = `https://bos-cipayung.example.com/riwayat?kode=${veh.barcode}&nopol=${encodeURIComponent(veh.noPolisi)}`;
+      document.getElementById("sticker-qr-container").innerHTML = generateDeterministicQR(qrPayload, 148);
+      updateStickerLayoutPreview();
+    }
+
+    function updateStickerLayoutPreview() {
+      const fmt = document.getElementById("label-format-select").value;
+      const box = document.getElementById("sticker-label-box");
+      box.classList.remove("size-50x30", "size-80x50");
+      if (fmt === "50 × 30 mm") box.classList.add("size-50x30");
+      if (fmt === "80 × 50 mm") box.classList.add("size-80x50");
+    }
+
+    function adjustPrintQty(delta) {
+      printQty = Math.max(1, Math.min(20, printQty + delta));
+      document.getElementById("print-qty-value").textContent = printQty;
+    }
+
+    function handlePrintSticker() {
+      const fmt = document.getElementById("label-format-select").value;
+      DBStore.logTrace("SD 7", `Admin Bengkel → CetakUI: klikCetakStiker() → konfirmasiCetak()`);
+      const res = BarcodeController.cetakStiker(selectedVehicleId, fmt, printQty, false);
+
+      const fb = document.getElementById("barcode-feedback-area");
+      fb.style.display = "block";
+      fb.innerHTML = `
+        <div class="notice-banner notice-banner-info">
+          <span><strong>Cetak stiker berhasil (SD 7):</strong> ${res.message}</span>
+          <button type="button" class="btn btn-secondary btn-sm" onclick="window.print()">Buka dialog printer browser</button>
+        </div>
+      `;
+
+      // Siapkan area cetak untuk window.print()
+      const printArea = document.getElementById("printable-sticker-area");
+      const singleHtml = document.getElementById("sticker-label-box").outerHTML;
+      printArea.innerHTML = Array.from({ length: printQty }, () => singleHtml).join("");
+
+      refreshSequenceTraces();
+    }
+  </script>
+</body>
+</html>

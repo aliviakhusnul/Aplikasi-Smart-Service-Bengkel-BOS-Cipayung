@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Akses Admin • Bengkel BOS Cipayung — Smart Service</title>
+  <link rel="stylesheet" href="assets/css/style.css" />
+</head>
+<body>
+  <!-- TOP BRAND HEADER -->
+  <header class="dms-topbar">
+    <div class="dms-brand-group">
+      <div class="bos-logo-box">
+        <span class="bos-logo-mark">BOS</span>
+        <span class="bos-logo-sub">Bengkel<br>Hemat &amp; Baik</span>
+      </div>
+      <div class="dms-system-title">
+        <span class="dealer-tag">Dealer</span>
+        <span class="dms-name">DMS Management System</span>
+      </div>
+    </div>
+    <div class="dms-topbar-right">
+      <span style="color:#eaf0fa;font-size:12.5px;">Portal admin &nbsp;•&nbsp; BOS Cipayung</span>
+      <div class="branch-pill">BOS CIPAYUNG <span>⌄</span></div>
+    </div>
+  </header>
+
+  <!-- MAIN LOGIN CONTAINER -->
+  <main class="login-wrapper">
+    <div class="login-card">
+      <div class="dms-card-header">
+        <span>Akses admin &nbsp;•&nbsp; Bengkel BOS Cipayung</span>
+      </div>
+      <div class="login-card-body">
+        <h1>Selamat datang kembali</h1>
+        <p class="lead">Masuk untuk mengelola layanan bengkel hari ini.</p>
+
+        <div id="login-alert" style="display:none;margin-bottom:14px;"></div>
+
+        <form id="admin-login-form" onsubmit="submitAdminLogin(event)">
+          <div class="form-group">
+            <label for="username" class="form-label">Username</label>
+            <input
+              type="text"
+              id="username"
+              name="username"
+              class="form-control"
+              placeholder="Masukkan username admin"
+              autocomplete="username"
+              required
+            />
+          </div>
+
+          <div class="form-group">
+            <label for="password" class="form-label">Kata sandi</label>
+            <div class="input-with-action">
+              <input
+                type="password"
+                id="password"
+                name="password"
+                class="form-control"
+                placeholder="Masukkan kata sandi"
+                autocomplete="current-password"
+                required
+              />
+              <button type="button" id="toggle-pass-btn" class="input-inline-btn" onclick="togglePasswordVisibility()">
+                Tampilkan
+              </button>
+            </div>
+          </div>
+
+          <button type="submit" class="btn btn-primary btn-block" style="padding:10px 14px;font-size:13.5px;">
+            Masuk ke dashboard &nbsp;→
+          </button>
+        </form>
+
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-top:10px;flex-wrap:wrap;gap:6px;">
+          <p style="font-size:11.5px;color:#555555;">Akses ini hanya untuk petugas yang berwenang.</p>
+          <button type="button" class="btn btn-outline btn-sm" onclick="fillDemoCredentials()" style="font-size:11px;padding:3px 8px;">
+            Isi akun demo (admin / 123)
+          </button>
+        </div>
+
+        <hr class="login-divider" />
+
+        <div class="customer-box">
+          <h2>Pelanggan bengkel?</h2>
+          <p>Tidak perlu masuk. Pindai barcode pada stiker kendaraan Anda untuk melihat riwayat servis.</p>
+          <a href="scanner.html" class="btn btn-secondary btn-block" style="padding:9px 14px;">
+            Buka pemindai barcode
+          </a>
+        </div>
+      </div>
+    </div>
+
+    <div class="login-flow-caption">
+      Data terhubung &nbsp;→&nbsp; Riwayat tervalidasi &nbsp;→&nbsp; Akses lewat barcode
+    </div>
+  </main>
+
+  <footer class="dms-footer">
+    <div><strong>BOS Cipayung</strong> / Smart Service &nbsp;•&nbsp; Portal admin</div>
+    <div>Bengkel Hemat &amp; Baik &nbsp;•&nbsp; 16 November 2026</div>
+  </footer>
+
+  <script src="assets/js/data.js"></script>
+  <script src="assets/js/controllers.js"></script>
+  <script src="assets/js/ui-common.js"></script>
+  <script>
+    document.addEventListener("DOMContentLoaded", () => {
+      DBStore.logTrace("SD 1", "Admin Bengkel → LoginUI: bukaHalamanLogin() → tampilkanFormLogin()");
+      const params = new URLSearchParams(window.location.search);
+      const alertBox = document.getElementById("login-alert");
+
+      if (params.get("logout") === "1") {
+        alertBox.style.display = "block";
+        alertBox.innerHTML = `<div class="notice-banner notice-banner-info" style="font-size:12px;">
+          <span><strong>Sesi diakhiri (SD 2):</strong> Anda telah keluar dari portal admin.</span>
+        </div>`;
+      } else if (params.get("auth") === "required") {
+        alertBox.style.display = "block";
+        alertBox.innerHTML = `<div class="notice-banner" style="font-size:12px;">
+          <span><strong>Autentikasi diperlukan:</strong> Silakan masuk terlebih dahulu untuk mengakses DMS Admin.</span>
+        </div>`;
+      }
+    });
+
+    function togglePasswordVisibility() {
+      const input = document.getElementById("password");
+      const btn = document.getElementById("toggle-pass-btn");
+      if (input.type === "password") {
+        input.type = "text";
+        btn.textContent = "Sembunyikan";
+      } else {
+        input.type = "password";
+        btn.textContent = "Tampilkan";
+      }
+    }
+
+    function fillDemoCredentials() {
+      document.getElementById("username").value = "admin";
+      document.getElementById("password").value = "123";
+      DBStore.logTrace("SD 1", "Admin Bengkel → LoginUI: inputUsernamePassword()");
+    }
+
+    function submitAdminLogin(e) {
+      e.preventDefault();
+      const user = document.getElementById("username").value;
+      const pass = document.getElementById("password").value;
+      DBStore.logTrace("SD 1", "Admin Bengkel → LoginUI: inputUsernamePassword() → klikLogin()");
+
+      const res = AuthController.validasiLogin(user, pass);
+      if (res.ok) {
+        window.location.href = "dashboard.html";
+      } else {
+        const alertBox = document.getElementById("login-alert");
+        alertBox.style.display = "block";
+        alertBox.innerHTML = `<div class="badge badge-danger" style="display:block;padding:9px 12px;white-space:normal;">
+          ${res.message}
+        </div>`;
+        refreshSequenceTraces();
+      }
+    }
+  </script>
+</body>
+</html>
